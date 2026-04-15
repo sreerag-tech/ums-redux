@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { logout } from "../features/authSlice";
+import { logoutAdmin } from "../features/authSlice";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import API from "../services/api";
@@ -289,7 +289,7 @@ export default function Admin() {
   };
 
   const handleLogout = () => {
-    dispatch(logout());
+    dispatch(logoutAdmin());
     navigate("/admin-login", { replace: true });
   };
 

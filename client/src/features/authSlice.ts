@@ -9,36 +9,41 @@ type  User = {
 }
 
 interface AuthState {
-  user: User;
-  token: string | null;
-  isAdmin: boolean;
+  user: User | null;
+  userToken: string | null;
+  adminToken: string | null;
 }
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem("token"),
-  isAdmin:false
+  userToken: localStorage.getItem("userToken"),
+  adminToken: localStorage.getItem("adminToken")
 };
 
 const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    setCredentials: (state, action: PayloadAction<any>) => {
-      state.user = action.payload.user;
-      state.token = action.payload.token;
-      state.isAdmin = action.payload.isAdmin;
-      
-      localStorage.setItem("token", action.payload.token);
-      localStorage.setItem("isAdmin", action.payload.isAdmin);
+    setUserCredentials: (state, action: PayloadAction<any>) => {
+      state.user = action.payload; // backend returns user info directly in payload
+      state.userToken = action.payload.token;
+      localStorage.setItem("userToken", action.payload.token);
     },
-    logout: (state) => {
+    setAdminCredentials: (state, action: PayloadAction<any>) => {
+      state.adminToken = action.payload.token;
+      localStorage.setItem("adminToken", action.payload.token);
+    },
+    logoutUser: (state) => {
       state.user = null;
-      state.token = null;
-      localStorage.removeItem("token");
+      state.userToken = null;
+      localStorage.removeItem("userToken");
+    },
+    logoutAdmin: (state) => {
+      state.adminToken = null;
+      localStorage.removeItem("adminToken");
     }
   }
 });
 
-export const { setCredentials, logout } = authSlice.actions;
+export const { setUserCredentials, setAdminCredentials, logoutUser, logoutAdmin } = authSlice.actions;
 export default authSlice.reducer;

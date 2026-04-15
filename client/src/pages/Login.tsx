@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import API from "../services/api";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "../features/authSlice";
+import { setUserCredentials } from "../features/authSlice";
 import { useNavigate } from "react-router";
 
 export default function Login() {
@@ -11,13 +11,21 @@ export default function Login() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (localStorage.getItem("token")) navigate("/home", { replace: true });
+    const token = localStorage.getItem("userToken");
+    if (token) navigate("/home", { replace: true });
   }, [navigate]);
 
   const handleLogin = async () => {
     try {
       const { data } = await API.post("/auth/login", { email, password });
-      dispatch(setCredentials(data));
+      
+      if (data.isAdmin) {
+         // prevent admins from logging into user portal if strict bounds are requested
+         alert("Admin accounts must login through the control panel.");
+         return;
+      }
+      
+      dispatch(setUserCredentials(data));
       navigate("/home");
     } catch {
       alert("Login failed");

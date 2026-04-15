@@ -1,5 +1,5 @@
 import { useDispatch } from "react-redux";
-import { logout } from "../features/authSlice";
+import { logoutUser } from "../features/authSlice";
 import { useNavigate } from "react-router-dom";
 
 export default function Home() {
@@ -7,7 +7,7 @@ export default function Home() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    dispatch(logout());
+    dispatch(logoutUser());
     navigate("/", { replace: true });
   };
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import API from "../services/api";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "../features/authSlice";
+import { setAdminCredentials } from "../features/authSlice";
 import { useNavigate } from "react-router";
 
 export default function AdminLogin() {
@@ -12,16 +12,20 @@ export default function AdminLogin() {
 
   
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      navigate("/admin", { replace: true });
-    }
+    const token = localStorage.getItem("adminToken");
+    if (token) navigate("/admin", { replace: true });
   }, [navigate]);
 
   const handleAdminLogin = async () => {
     try {
       const { data } = await API.post("/auth/login", { email, password });
-      dispatch(setCredentials(data));
+      
+      if (!data.isAdmin) {
+          alert("Unauthorized: You must be an admin to login here.");
+          return;
+      }
+      
+      dispatch(setAdminCredentials(data));
       navigate("/admin");
     } catch {
       alert("Admin login failed. Please check your credentials.");
