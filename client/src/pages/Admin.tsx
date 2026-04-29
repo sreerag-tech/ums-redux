@@ -1,8 +1,9 @@
 import { useEffect, useState, useRef } from "react";
 import { logoutAdmin } from "../features/authSlice";
-import { useDispatch } from "react-redux";
+import { fetchUsers, addUser, updateUser, deleteUser as deleteUserAction } from "../features/usersSlice";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState, AppDispatch } from "../app/store";
 import { useNavigate } from "react-router";
-import API from "../services/api";
 import toast, { Toaster } from "react-hot-toast";
 
 interface EditModalProps {
@@ -16,6 +17,8 @@ function EditModal({ user, onClose, onSaved }: EditModalProps) {
   const [email, setEmail] = useState(user.email ?? "");
   const [saving, setSaving] = useState(false);
 
+  const dispatch = useDispatch<AppDispatch>();
+
   const handleSave = async () => {
     if (!name.trim() || !email.trim()) {
       toast.error("Name and email are required.");
@@ -23,12 +26,12 @@ function EditModal({ user, onClose, onSaved }: EditModalProps) {
     }
     setSaving(true);
     try {
-      await API.put(`/admin/users/${user._id}`, { name, email });
+      await dispatch(updateUser({ id: user._id, userData: { name, email } })).unwrap();
       toast.success("User updated successfully.");
       onSaved();
       onClose();
-    } catch {
-      toast.error("Failed to update user.");
+    } catch (error: any) {
+      toast.error(error || "Failed to update user.");
     } finally {
       setSaving(false);
     }
@@ -119,6 +122,8 @@ function AddModal({ onClose, onAdded }: AddModalProps) {
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const dispatch = useDispatch<AppDispatch>();
+
   const handleSave = async () => {
     if (!name.trim() || !email.trim() || !password.trim()) {
       toast.error("All fields are required.");
@@ -126,12 +131,12 @@ function AddModal({ onClose, onAdded }: AddModalProps) {
     }
     setSaving(true);
     try {
-      await API.post(`/admin/users`, { name, email, password });
+      await dispatch(addUser({ name, email, password })).unwrap();
       toast.success("User added successfully.");
       onAdded();
       onClose();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "Failed to add user.");
+      toast.error(error || "Failed to add user.");
     } finally {
       setSaving(false);
     }
@@ -224,26 +229,25 @@ function AddModal({ onClose, onAdded }: AddModalProps) {
 }
 
 export default function Admin() {
-  const [users, setUsers] = useState<any[]>([]);
+  const { users } = useSelector((state: RootState) => state.users);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState(""); // ✅ drives filtering
   const [editingUser, setEditingUser] = useState<any | null>(null);
   const [addingUser, setAddingUser] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null); // ✅ persists across renders without causing re-renders
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
 
-  const fetchUsers = async () => {
+  const fetchUsersList = async () => {
     try {
-      const { data } = await API.get("/admin/users");
-      setUsers(data);
-    } catch {
-      toast.error("Failed to fetch users.");
+      await dispatch(fetchUsers()).unwrap();
+    } catch (error: any) {
+      toast.error(error || "Failed to fetch users.");
     }
   };
 
   useEffect(() => {
-    fetchUsers();
+    fetchUsersList();
   }, []);
 
   const handleSearch = (value: string) => {
@@ -264,11 +268,12 @@ export default function Admin() {
               onClick={async () => {
                 toast.dismiss(t.id);
                 try {
-                  await API.delete(`/admin/users/${id}`);
+                  await dispatch(deleteUserAction(id)).unwrap();
                   toast.success("User deleted.");
-                  fetchUsers();
-                } catch {
-                  toast.error("Delete failed.");
+                  // We don't necessarily have to refetch since our thunk deletes from state,
+                  // but we could if we wanted.
+                } catch (error: any) {
+                  toast.error(error || "Delete failed.");
                 }
               }}
               className="flex-1 px-3 py-1.5 text-xs bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
@@ -316,14 +321,14 @@ export default function Admin() {
         <EditModal
           user={editingUser}
           onClose={() => setEditingUser(null)}
-          onSaved={fetchUsers}
+          onSaved={fetchUsersList}
         />
       )}
 
       {addingUser && (
         <AddModal
           onClose={() => setAddingUser(false)}
-          onAdded={fetchUsers}
+          onAdded={fetchUsersList}
         />
       )}
 
